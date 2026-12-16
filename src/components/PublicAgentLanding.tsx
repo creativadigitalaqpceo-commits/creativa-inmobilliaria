@@ -29,6 +29,7 @@ interface PublicAgentLandingProps {
   tenants: Tenant[];
   onSelectTenant: (tenant: Tenant) => void;
   onBackToDashboard: () => void;
+  highlightedPropertyId?: string | null;
   onPublicLeadSubmit: (leadData: {
     tenant_id: string;
     full_name: string;
@@ -47,6 +48,7 @@ export const PublicAgentLanding: React.FC<PublicAgentLandingProps> = ({
   tenants,
   onSelectTenant,
   onBackToDashboard,
+  highlightedPropertyId,
   onPublicLeadSubmit,
 }) => {
   // Public Filters
@@ -59,6 +61,15 @@ export const PublicAgentLanding: React.FC<PublicAgentLandingProps> = ({
   const [selectedProperty, setSelectedProperty] = useState<Property | null>(null);
   const [isContactModalOpen, setIsContactModalOpen] = useState(false);
   const [leadFormSubmitted, setLeadFormSubmitted] = useState(false);
+
+  // Deep-link: open the property detail when arriving via #p-<slug>-<id>
+  React.useEffect(() => {
+    if (!highlightedPropertyId) return;
+    const match = properties.find(
+      (p) => p.tenant_id === tenant.id && (p.slug === highlightedPropertyId || p.id === highlightedPropertyId)
+    );
+    if (match) setSelectedProperty(match);
+  }, [highlightedPropertyId, properties, tenant.id]);
 
   // Lead Form State
   const [visitorName, setVisitorName] = useState('');

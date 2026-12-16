@@ -108,12 +108,14 @@ export const VentasView: React.FC<VentasViewProps> = ({
 
   const getExclusivePropertyLink = (prop: Property) => {
     const baseUrl = window.location.origin;
-    return `${baseUrl}/#p-${tenant.slug}-${prop.slug || prop.id}`;
+    const basePath = import.meta.env.BASE_URL || '/';
+    return `${baseUrl}${basePath}#p-${tenant.slug}-${prop.slug || prop.id}`;
   };
 
   const getCatalogLink = () => {
     const baseUrl = window.location.origin;
-    return `${baseUrl}/#catalogo-${tenant.slug}`;
+    const basePath = import.meta.env.BASE_URL || '/';
+    return `${baseUrl}${basePath}#catalogo-${tenant.slug}`;
   };
 
   const handleCopyLink = (textToCopy: string, identifier: string, label: string) => {

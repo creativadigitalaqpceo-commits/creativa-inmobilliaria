@@ -56,6 +56,8 @@ export default function App() {
   const [isLocationsModalOpen, setIsLocationsModalOpen] = useState(false);
   const [scheduleLeadId, setScheduleLeadId] = useState<string | undefined>();
   const [schedulePropertyId, setSchedulePropertyId] = useState<string | undefined>();
+  // Deep-link via hash: #catalogo-<tenantSlug> or #p-<tenantSlug>-<propertyId>
+  const [highlightedPropertyId, setHighlightedPropertyId] = useState<string | null>(null);
 
   // Cargar datos exclusivamente desde las tablas de Supabase
   const fetchLiveSupabaseData = async (tenantId?: string) => {
@@ -88,6 +90,40 @@ export default function App() {
       console.error('Error cargando tablas de Supabase:', err);
     }
   };
+
+  // Deep-link: #catalogo-<slug> opens the public catalog of that tenant;
+  // #p-<slug>-<propertyId> opens the catalog and highlights that property.
+  // Supports both bare hashes (legacy links) and ?tienda=slug query params.
+  useEffect(() => {
+    if (typeof window === 'undefined' || tenants.length === 0) return;
+    const hash = window.location.hash.replace(/^#/, '');
+    const params = new URLSearchParams(window.location.search);
+    const querySlug = params.get('tienda') || params.get('catalogo') || params.get('store');
+    const queryProp = params.get('prop');
+    let slug: string | null = null;
+    let propertyId: string | null = null;
+    if (hash.startsWith('catalogo-')) {
+      slug = hash.slice('catalogo-'.length).trim() || null;
+    } else if (hash.startsWith('p-')) {
+      const rest = hash.slice(2);
+      propertyId = rest;
+      // property token format: "<tenantSlug>-<propSlugOrId>" — match tenant by prefix
+      const foundByPrefix = tenants.find((t) => rest === t.slug || rest.startsWith(`${t.slug}-`));
+      if (foundByPrefix) {
+        slug = foundByPrefix.slug;
+        propertyId = rest.slice(foundByPrefix.slug.length + 1) || null;
+      }
+    } else if (querySlug) {
+      slug = querySlug;
+      if (queryProp) propertyId = queryProp;
+    }
+    if (!slug) return;
+    const tenant = tenants.find((t) => t.slug === slug || t.id === slug);
+    if (!tenant) return;
+    setActiveTenant(tenant);
+    setHighlightedPropertyId(propertyId);
+    setCurrentView('publico');
+  }, [tenants]);
 
   // Cargar datos de Supabase y mantener suscripción en tiempo real
   useEffect(() => {
@@ -865,6 +901,7 @@ export default function App() {
         properties={properties}
         tenants={tenants}
         onSelectTenant={setActiveTenant}
+        highlightedPropertyId={highlightedPropertyId}
         onBackToDashboard={() => {
           if (!currentUser) {
             setCurrentView('dashboard');
