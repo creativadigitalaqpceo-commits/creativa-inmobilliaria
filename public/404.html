@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Creativa Bienes Raices</title>
+    <script>
+      // SPA fallback for GitHub Pages project site.
+      // Save the requested path+query, then bounce to the app root;
+      // index.html restores it via history.replaceState.
+      (function () {
+        var base = '/creativa-inmobilliaria/';
+        var loc = window.location;
+        if (loc.pathname.indexOf(base) === 0) {
+          sessionStorage.setItem('spa:redirect', loc.pathname + loc.search + loc.hash);
+        }
+        window.location.replace(base);
+      })();
+    </script>
+  </head>
+  <body>
+    <p>Redirigiendo…</p>
+  </body>
+</html>
