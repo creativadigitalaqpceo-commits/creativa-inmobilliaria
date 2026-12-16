@@ -66,8 +66,14 @@ export default function App() {
       if (liveData) {
         if (liveData.tenants && liveData.tenants.length > 0) {
           setTenants(liveData.tenants);
-          const found = liveData.tenants.find((t) => t.id === tenantId) || liveData.tenants[0];
-          if (found) setActiveTenant(found);
+          // Solo re-asignar activeTenant si el actual ya no existe en la lista cargada.
+          // Esto evita sobrescribir el tenant del deep-link (p. ej. valeria-mendoza)
+          // con el primero de la BD (p. ej. makrohouse) en cada refresh de Supabase.
+          const currentStillExists = liveData.tenants.some((t) => t.id === activeTenant.id);
+          if (!currentStillExists) {
+            const found = liveData.tenants[0];
+            if (found) setActiveTenant(found);
+          }
         }
 
         if (liveData.properties) {
