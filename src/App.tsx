@@ -157,6 +157,7 @@ export default function App() {
   }, [tenants, urlKey]);
 
   // Cargar datos de Supabase y mantener suscripción en tiempo real
+  // Polling cada 5 segundos + canal postgres_changes para sincronización continua.
   useEffect(() => {
     fetchLiveSupabaseData(activeTenant.id);
 
@@ -167,8 +168,14 @@ export default function App() {
       })
       .subscribe();
 
+    // Polling periódico: actualizar datos desde Supabase cada 5 segundos
+    const pollInterval = setInterval(() => {
+      fetchLiveSupabaseData(activeTenant.id);
+    }, 5000);
+
     return () => {
       client.removeChannel(channel);
+      clearInterval(pollInterval);
     };
   }, [activeTenant.id]);
 
