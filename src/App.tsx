@@ -58,6 +58,19 @@ export default function App() {
   const [schedulePropertyId, setSchedulePropertyId] = useState<string | undefined>();
   // Deep-link via hash: #catalogo-<tenantSlug> or #p-<tenantSlug>-<propertyId>
   const [highlightedPropertyId, setHighlightedPropertyId] = useState<string | null>(null);
+  // Increments on hash/search changes so the deep-link effect re-runs when the URL changes.
+  const [urlKey, setUrlKey] = useState(0);
+
+  // Re-run deep-link processing when the URL hash/query changes (e.g. user clicks a catalog link).
+  useEffect(() => {
+    const onUrlChange = () => setUrlKey((k) => k + 1);
+    window.addEventListener('hashchange', onUrlChange);
+    window.addEventListener('popstate', onUrlChange);
+    return () => {
+      window.removeEventListener('hashchange', onUrlChange);
+      window.removeEventListener('popstate', onUrlChange);
+    };
+  }, []);
 
   // Cargar datos exclusivamente desde las tablas de Supabase
   const fetchLiveSupabaseData = async (tenantId?: string) => {
@@ -100,11 +113,12 @@ export default function App() {
   // Deep-link: #catalogo-<slug> opens the public catalog of that tenant;
   // #p-<slug>-<propertyId> opens the catalog and highlights that property.
   // Supports both bare hashes (legacy links) and ?tienda=slug query params.
-  // Processed once on first load; the URL is cleaned afterwards so realtime
-  // tenant refreshes don't keep forcing the public catalog view.
-  const deepLinkHandledRef = useRef(false);
+  // Re-runs whenever tenants load or the URL hash/query changes (urlKey),
+  // so switching between catalog links works. Skips if the same URL was
+  // already processed. Cleans the URL after processing so a plain refresh
+  // doesn't re-enter the catalog.
+  const lastProcessedUrlRef = useRef('');
   useEffect(() => {
-    if (deepLinkHandledRef.current) return;
     if (typeof window === 'undefined' || tenants.length === 0) return;
     const hash = window.location.hash.replace(/^#/, '');
     const params = new URLSearchParams(window.location.search);
@@ -117,7 +131,6 @@ export default function App() {
     } else if (hash.startsWith('p-')) {
       const rest = hash.slice(2);
       propertyId = rest;
-      // property token format: "<tenantSlug>-<propSlugOrId>" — match tenant by prefix
       const foundByPrefix = tenants.find((t) => rest === t.slug || rest.startsWith(`${t.slug}-`));
       if (foundByPrefix) {
         slug = foundByPrefix.slug;
@@ -127,19 +140,21 @@ export default function App() {
       slug = querySlug;
       if (queryProp) propertyId = queryProp;
     }
+    const currentUrl = window.location.hash + window.location.search;
     if (!slug) {
-      deepLinkHandledRef.current = true;
+      lastProcessedUrlRef.current = currentUrl;
       return;
     }
+    if (lastProcessedUrlRef.current === currentUrl) return;
     const tenant = tenants.find((t) => t.slug === slug || t.id === slug);
     if (!tenant) return; // tenants may still be mock data; wait until Supabase tenants load
-    deepLinkHandledRef.current = true;
+    lastProcessedUrlRef.current = currentUrl;
     setActiveTenant(tenant);
     setHighlightedPropertyId(propertyId);
     setCurrentView('publico');
-    // Clean the URL so a later refresh/re-render doesn't re-enter the catalog
+    // Clean the URL so a later refresh doesn't re-enter the catalog.
     window.history.replaceState(null, '', window.location.pathname);
-  }, [tenants]);
+  }, [tenants, urlKey]);
 
   // Cargar datos de Supabase y mantener suscripción en tiempo real
   useEffect(() => {
