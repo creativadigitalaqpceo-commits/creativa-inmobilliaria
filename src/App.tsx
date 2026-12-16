@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   INITIAL_TENANTS, 
   INITIAL_USERS,
@@ -94,7 +94,11 @@ export default function App() {
   // Deep-link: #catalogo-<slug> opens the public catalog of that tenant;
   // #p-<slug>-<propertyId> opens the catalog and highlights that property.
   // Supports both bare hashes (legacy links) and ?tienda=slug query params.
+  // Processed once on first load; the URL is cleaned afterwards so realtime
+  // tenant refreshes don't keep forcing the public catalog view.
+  const deepLinkHandledRef = useRef(false);
   useEffect(() => {
+    if (deepLinkHandledRef.current) return;
     if (typeof window === 'undefined' || tenants.length === 0) return;
     const hash = window.location.hash.replace(/^#/, '');
     const params = new URLSearchParams(window.location.search);
@@ -117,12 +121,18 @@ export default function App() {
       slug = querySlug;
       if (queryProp) propertyId = queryProp;
     }
-    if (!slug) return;
+    if (!slug) {
+      deepLinkHandledRef.current = true;
+      return;
+    }
     const tenant = tenants.find((t) => t.slug === slug || t.id === slug);
-    if (!tenant) return;
+    if (!tenant) return; // tenants may still be mock data; wait until Supabase tenants load
+    deepLinkHandledRef.current = true;
     setActiveTenant(tenant);
     setHighlightedPropertyId(propertyId);
     setCurrentView('publico');
+    // Clean the URL so a later refresh/re-render doesn't re-enter the catalog
+    window.history.replaceState(null, '', window.location.pathname);
   }, [tenants]);
 
   // Cargar datos de Supabase y mantener suscripción en tiempo real
