@@ -129,38 +129,12 @@ export const PublicAgentLanding: React.FC<PublicAgentLandingProps> = ({
       {/* Barra de Simulación del Navegador / URL */}
       <div className="bg-slate-900 text-white px-3 sm:px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs border-b border-slate-800">
         <div className="flex flex-wrap items-center gap-2 sm:gap-3 min-w-0">
-          <button
-            onClick={onBackToDashboard}
-            className="flex items-center gap-1.5 text-slate-300 hover:text-white px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 transition cursor-pointer min-h-[36px] shrink-0"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Volver</span>
-          </button>
-
           <div className="flex items-center gap-1.5 bg-slate-950 px-2.5 py-1.5 rounded-md text-slate-300 font-mono text-[11px] border border-slate-800 min-w-0 truncate flex-1 sm:flex-initial">
             <span className="text-emerald-400 shrink-0">🔒 https://</span>
             <span className="truncate">miapp.com/p/<strong className="text-white">{tenant.slug}</strong></span>
           </div>
         </div>
 
-        {/* Selector de slug / tenant en tiempo real */}
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="text-slate-400 text-[11px] shrink-0 hidden md:inline">Probar otro agente:</span>
-          <select
-            value={tenant.id}
-            onChange={(e) => {
-              const found = tenants.find((t) => t.id === e.target.value);
-              if (found) onSelectTenant(found);
-            }}
-            className="bg-slate-800 text-white border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs cursor-pointer w-full sm:w-auto min-w-0"
-          >
-            {tenants.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.agent_name} (/p/{t.slug})
-              </option>
-            ))}
-          </select>
-        </div>
       </div>
 
       {/* Header Público de la Marca del Agente en Glass Presidential */}
